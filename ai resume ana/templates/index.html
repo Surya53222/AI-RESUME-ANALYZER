@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>AI Resume Analyzer</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+</head>
+
+<body>
+
+<div class="container">
+
+    <header>
+
+        <div class="logo">
+            AI Resume Analyzer
+        </div>
+
+        <p>
+            Compare your resume with a Job Description
+            and discover what you need to improve.
+        </p>
+
+    </header>
+
+
+    <section class="card">
+
+        <form action="/analyze"
+              method="POST"
+              enctype="multipart/form-data">
+
+            <div class="form-group">
+
+                <label>
+                    Upload Resume
+                </label>
+
+                <input
+                    type="file"
+                    name="resume"
+                    accept=".pdf,.docx"
+                    required
+                >
+
+                <small>
+                    Supported formats: PDF, DOCX | Max 5 MB
+                </small>
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>
+                    Job Description
+                </label>
+
+                <textarea
+                    name="job_description"
+                    rows="12"
+                    placeholder="Paste the complete Job Description here..."
+                    required
+                ></textarea>
+
+            </div>
+
+
+            <button type="submit">
+                Analyze Resume
+            </button>
+
+        </form>
+
+    </section>
+
+
+    {% if error %}
+
+        <div class="error">
+            {{ error }}
+        </div>
+
+    {% endif %}
+
+
+    {% if result %}
+
+    <section class="results">
+
+        <!-- SCORE -->
+
+        <div class="score-card">
+
+            <div class="score-circle">
+
+                <span>
+                    {{ result.score }}%
+                </span>
+
+            </div>
+
+            <div>
+
+                <h2>
+                    Job Match Score
+                </h2>
+
+                <p>
+                    Based on skills and important keywords
+                    found in the Job Description.
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <!-- SUMMARY -->
+
+        <div class="stats">
+
+            <div class="stat">
+
+                <h3>
+                    {{ result.word_count }}
+                </h3>
+
+                <p>
+                    Resume Words
+                </p>
+
+            </div>
+
+
+            <div class="stat">
+
+                <h3>
+                    {{ result.jd_skills|length }}
+                </h3>
+
+                <p>
+                    JD Skills
+                </p>
+
+            </div>
+
+
+            <div class="stat">
+
+                <h3>
+                    {{ result.matched_skills|length }}
+                </h3>
+
+                <p>
+                    Matched Skills
+                </p>
+
+            </div>
+
+
+            <div class="stat">
+
+                <h3>
+                    {{ result.missing_skills|length }}
+                </h3>
+
+                <p>
+                    Missing Skills
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <!-- MATCHED SKILLS -->
+
+        <div class="result-card">
+
+            <h2>
+                ✅ Matching Skills
+            </h2>
+
+            {% if result.matched_skills %}
+
+                <div class="tags">
+
+                    {% for skill in result.matched_skills %}
+
+                        <span class="tag success">
+                            {{ skill }}
+                        </span>
+
+                    {% endfor %}
+
+                </div>
+
+            {% else %}
+
+                <p class="empty">
+                    No matching skills detected.
+                </p>
+
+            {% endif %}
+
+        </div>
+
+
+        <!-- MISSING SKILLS -->
+
+        <div class="result-card">
+
+            <h2>
+                ❌ Missing Skills
+            </h2>
+
+            {% if result.missing_skills %}
+
+                <div class="tags">
+
+                    {% for skill in result.missing_skills %}
+
+                        <span class="tag danger">
+                            {{ skill }}
+                        </span>
+
+                    {% endfor %}
+
+                </div>
+
+            {% else %}
+
+                <p class="empty">
+                    Great! No missing skills detected.
+                </p>
+
+            {% endif %}
+
+        </div>
+
+
+        <!-- KEYWORDS -->
+
+        <div class="result-card">
+
+            <h2>
+                🔑 Important Missing Keywords
+            </h2>
+
+            {% if result.missing_keywords %}
+
+                <div class="tags">
+
+                    {% for keyword in result.missing_keywords %}
+
+                        <span class="tag warning">
+                            {{ keyword }}
+                        </span>
+
+                    {% endfor %}
+
+                </div>
+
+            {% else %}
+
+                <p class="empty">
+                    No major missing keywords detected.
+                </p>
+
+            {% endif %}
+
+        </div>
+
+
+        <!-- LEARNING RESOURCES -->
+
+        <div class="result-card">
+
+            <h2>
+                📚 Recommended Learning Resources
+            </h2>
+
+            <p class="section-description">
+                Learn the skills missing from your resume
+                that are required by the Job Description.
+            </p>
+
+
+            {% if result.resources %}
+
+                <div class="resources">
+
+                    {% for item in result.resources %}
+
+                        <div class="resource">
+
+                            <h3>
+                                {{ item.skill }}
+                            </h3>
+
+                            {% for name, link in item.resources %}
+
+                                <a
+                                    href="{{ link }}"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="resource-link"
+                                >
+                                    {{ name }} →
+                                </a>
+
+                            {% endfor %}
+
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+            {% else %}
+
+                <p class="empty">
+                    No additional learning resources required.
+                </p>
+
+            {% endif %}
+
+        </div>
+
+
+        <!-- IMPROVEMENT -->
+
+        <div class="result-card improvement">
+
+            <h2>
+                🎯 Resume Improvement
+            </h2>
+
+            {% if result.missing_skills %}
+
+                <p>
+                    Your resume is missing
+                    <strong>
+                        {{ result.missing_skills|length }}
+                    </strong>
+                    skill(s) mentioned in the Job Description.
+                </p>
+
+                <p>
+                    Learn these skills and add them to your
+                    resume only after gaining practical knowledge
+                    or project experience.
+                </p>
+
+            {% else %}
+
+                <p>
+                    Your detected skills cover the skills
+                    identified from this Job Description.
+                </p>
+
+            {% endif %}
+
+        </div>
+
+    </section>
+
+    {% endif %}
+
+
+    <footer>
+
+        <p>
+            AI Resume Analyzer • Flask + Python
+        </p>
+
+    </footer>
+
+</div>
+
+</body>
+
+</html>
